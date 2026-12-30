@@ -1,0 +1,1676 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>方块画圆 · Minecraft 建筑工具</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #193435;
+        --muted: #5d7577;
+        --line: #dbe5e4;
+        --green: #087965;
+        --pale: #e4f4ee;
+        --mono: Consolas, 'SFMono-Regular', monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #eff4f3;
+        color: var(--ink);
+        font:
+          14px/1.5 'Segoe UI',
+          'Microsoft YaHei UI',
+          'PingFang SC',
+          sans-serif;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        background: none;
+        border: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        white-space: nowrap;
+        border-radius: 8px;
+        padding: 0 12px;
+        height: 36px;
+        font-weight: 500;
+        transition:
+          background 0.12s,
+          color 0.12s;
+      }
+      button:hover {
+        background: #edf4f2;
+        color: var(--green);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.38;
+        transform: none;
+      }
+      :focus-visible {
+        outline: 3px solid #53b6a3;
+        outline-offset: 2px;
+      }
+      svg {
+        flex: none;
+        display: block;
+      }
+      .ico {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .flex {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .split {
+        justify-content: space-between;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .primary {
+        background: var(--green);
+        color: #fff;
+        font-weight: 600;
+      }
+      .primary:hover {
+        background: #056452;
+        color: #fff;
+      }
+      .outline {
+        background: white;
+        border: 1px solid var(--line);
+        box-shadow: 0 1px 2px #21383205;
+      }
+      .icon {
+        padding: 0;
+        width: 34px;
+        height: 34px;
+      }
+      .wrap {
+        width: min(1560px, 94%);
+        margin: auto;
+      }
+
+      /* Header and export menu */
+      header {
+        background: white;
+        border-bottom: 1px solid var(--line);
+      }
+      header .wrap {
+        height: 74px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 21px;
+        letter-spacing: 0.5px;
+      }
+      .brand {
+        gap: 11px;
+      }
+      .brand span {
+        border-left: 1px solid var(--line);
+        padding-left: 16px;
+        margin-left: 6px;
+      }
+      .actions {
+        position: relative;
+      }
+      .actions .primary {
+        height: 39px;
+        padding: 0 15px;
+      }
+      #menu {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        background: white;
+        border: 1px solid var(--line);
+        padding: 6px;
+        box-shadow: 0 10px 24px #123a3320;
+        border-radius: 12px;
+        z-index: 5;
+      }
+      #menu button {
+        width: 100%;
+        justify-content: start;
+        height: 40px;
+      }
+      #menu small {
+        margin-left: auto;
+        color: var(--muted);
+        padding-left: 15px;
+      }
+
+      /* Workspace and diameter controls */
+      main.wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(348px, 29%, 414px);
+        gap: 20px;
+        height: calc(100dvh - 75px);
+        min-height: 625px;
+        padding: 24px 0;
+      }
+      .card {
+        background: white;
+        border: 1px solid #d6e2df;
+        border-radius: 16px;
+        box-shadow: 0 3px 9px #173e3805;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .toolbar {
+        padding: 17px 20px;
+        border-bottom: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+      label {
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .number {
+        border-radius: 9px;
+        border: 1px solid #cddbd8;
+        gap: 0;
+        padding: 2px;
+      }
+      .number button {
+        color: var(--green);
+      }
+      .number:focus-within {
+        border-color: #279980;
+        box-shadow: 0 0 0 3px #15897717;
+      }
+      input {
+        outline: none !important;
+        font: 700 20px var(--mono);
+        background: none;
+        text-align: center;
+        width: 69px;
+        border: 0;
+        border-left: 1px solid var(--line);
+        border-right: 1px solid var(--line);
+        border-radius: 0;
+        padding: 2px;
+        appearance: textfield;
+        -moz-appearance: textfield;
+      }
+      input::-webkit-inner-spin-button,
+      input::-webkit-outer-spin-button {
+        appearance: none;
+      }
+      .tabs {
+        background: #edf3f1;
+        padding: 3px;
+        border-radius: 10px;
+        gap: 0;
+        color: var(--muted);
+      }
+      .tabs button {
+        height: 32px;
+        font-size: 13px;
+        padding: 0 13px;
+      }
+      .tabs [aria-pressed='true'] {
+        background: white;
+        color: var(--green);
+        font-weight: 650;
+        box-shadow: 0 1px 4px #1a423824;
+        border-radius: 7px;
+      }
+
+      /* Canvas and view controls */
+      #stage {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        background: #fafcfb;
+        overflow: hidden;
+        isolation: isolate;
+      }
+      #stage:fullscreen,
+      #stage.expanded {
+        width: 100%;
+        height: 100%;
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas.moving {
+        cursor: grabbing;
+      }
+      .float {
+        position: absolute;
+        display: flex;
+        gap: 2px;
+        background: #fffffff7;
+        box-shadow: 0 2px 6px #19443810;
+        border: 1px solid #d5e1df;
+        border-radius: 10px;
+        padding: 3px;
+        color: #476060;
+        align-items: center;
+      }
+      .layers {
+        right: 16px;
+        top: 16px;
+        flex-direction: column;
+      }
+      #interval {
+        left: 14px;
+        top: 14px;
+        padding: 5px 9px;
+        font-size: 12px;
+        color: #486963;
+        pointer-events: none;
+      }
+      .layers [aria-pressed='true'] {
+        color: var(--green);
+        background: var(--pale);
+      }
+      .zoom {
+        left: 16px;
+        bottom: 16px;
+      }
+      .zoom button,
+      .layers button {
+        height: 32px;
+        width: 32px;
+        border-radius: 6px;
+      }
+      #percent {
+        font: 600 13px var(--mono);
+        min-width: 56px;
+        text-align: center;
+      }
+      .divider {
+        height: 18px;
+        width: 1px;
+        background: var(--line);
+        margin: 0 3px;
+      }
+      .full {
+        right: 16px;
+        bottom: 16px;
+      }
+      .legend {
+        height: 52px;
+        flex: none;
+        padding: 0 20px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--muted);
+        gap: 18px;
+      }
+      .legend span {
+        gap: 7px;
+      }
+      .swatch {
+        width: 11px;
+        height: 11px;
+        border-radius: 2px;
+      }
+      #position {
+        margin-left: auto;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Sequence and step navigation */
+      .side-head {
+        padding: 19px 20px 14px;
+      }
+      h2 {
+        font-size: 18px;
+        gap: 9px !important;
+      }
+      h2 .ico {
+        color: var(--green);
+        width: 21px;
+        height: 21px;
+      }
+      .side-head button {
+        height: 32px;
+        font-size: 13px;
+        padding: 0 9px;
+        color: var(--green);
+      }
+      .side-head .ico:not(h2 .ico) {
+        width: 16px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin: 0 20px;
+        padding: 14px 0;
+        border-radius: 11px;
+        background: #f1f7f5;
+        text-align: center;
+      }
+      .stats div + div {
+        border-left: 1px solid #d8e6e2;
+      }
+      .stats span {
+        font-size: 12px;
+        color: var(--muted);
+        display: block;
+      }
+      .stats strong {
+        display: block;
+        font: 700 23px/1.3 var(--mono);
+        color: var(--green);
+        margin-top: 4px;
+      }
+      .caption {
+        font-size: 12px;
+        margin: 19px 22px 10px;
+        color: var(--muted);
+      }
+      .caption b {
+        font-size: 13px;
+        color: #425f5d;
+        font-weight: 600;
+      }
+      #sequence {
+        flex: 1;
+        min-height: 120px;
+        overflow: auto;
+        padding: 4px 18px 12px 22px;
+        scrollbar-width: thin;
+        scrollbar-color: #c8d9d5 transparent;
+        overscroll-behavior: contain;
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 8px;
+        padding-left: calc(var(--i) * 9px);
+      }
+      .token {
+        font: 600 18px var(--mono);
+        border-radius: 7px;
+        color: #1a5049;
+        background: #edf5f3;
+        border: 1px solid #dbeae6;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+      }
+      .token:hover {
+        background: #d2eee6;
+      }
+      .flag {
+        color: var(--green);
+        background: white;
+        border: 1px solid #91c3b8;
+      }
+      .flag:disabled {
+        opacity: 1;
+        background: #f7f9f9;
+        border: 1px dashed #adbfbb;
+        color: #708783;
+      }
+      .token[aria-current='step'] {
+        background: #bd500c;
+        color: white;
+        border-color: #ae4306;
+        box-shadow: 0 2px 4px #aa4e001f;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+        margin-left: 6px;
+      }
+      .long .token {
+        flex: 0 0 32px;
+        height: 34px;
+        font-size: 17px;
+      }
+      .long .line {
+        padding-left: calc(var(--i) * 6px);
+        gap: 4px;
+      }
+      .row-label {
+        font: 12px var(--mono);
+        margin-left: auto;
+        color: #627c79;
+        white-space: nowrap;
+      }
+      .long .line:has([aria-current='step']) .row-label {
+        color: #a54406;
+        font-weight: bold;
+      }
+      @media (max-width: 380px) {
+        .long .token {
+          flex-basis: 28px;
+        }
+        .long .line {
+          padding-left: calc(var(--i) * 4px);
+        }
+      }
+      @media (max-width: 335px) {
+        .row-label {
+          display: none;
+        }
+      }
+      .guide {
+        border-top: 1px solid var(--line);
+        padding: 17px 21px 20px;
+        background: #fbfdfc;
+      }
+      #instruction {
+        font-size: 16px;
+        font-weight: 650;
+      }
+      #progress {
+        color: var(--green);
+        font: 600 14px var(--mono);
+      }
+      #location {
+        margin: 5px 0 14px;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .nav {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .nav button {
+        height: 38px;
+      }
+
+      /* Help and notifications */
+      dialog {
+        border: none;
+        border-radius: 16px;
+        padding: 24px;
+        width: min(470px, 92vw);
+        color: var(--ink);
+        box-shadow: 0 12px 50px #123a3320;
+      }
+      dialog::backdrop {
+        background: #132e3166;
+      }
+      dialog p {
+        margin: 14px 0 0;
+        line-height: 1.85;
+        color: #455e60;
+      }
+      dialog b {
+        color: var(--green);
+      }
+      #toast {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 10px 18px;
+        background: #173f39;
+        color: white;
+        border-radius: 10px;
+        pointer-events: none;
+        z-index: 25;
+        max-width: 95vw;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      /* Responsive layouts */
+      @media (min-width: 1250px) and (min-height: 850px) {
+        .line {
+          gap: 7px;
+          margin-bottom: 10px;
+        }
+        .token {
+          height: 39px;
+          width: 39px;
+        }
+        .guide {
+          padding: 22px;
+        }
+        .caption {
+          margin-top: 24px;
+        }
+      }
+      @media (max-width: 1050px) {
+        .range {
+          display: none;
+        }
+        main.wrap {
+          gap: 14px;
+          width: 96%;
+        }
+        .toolbar,
+        .legend {
+          padding-left: 14px;
+          padding-right: 14px;
+        }
+        #position {
+          font-size: 11px;
+        }
+        .legend {
+          gap: 12px;
+        }
+      }
+      @media (max-width: 850px) {
+        main.wrap {
+          height: auto;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+          padding: 14px 0;
+          width: 95%;
+        }
+        .board {
+          height: clamp(460px, 68dvh, 720px);
+        }
+        #sequence {
+          max-height: 52dvh;
+          flex: auto;
+        }
+        .brand span {
+          display: none;
+        }
+        header .wrap {
+          height: 62px;
+        }
+        .side-head {
+          padding: 14px 18px;
+        }
+        .toolbar {
+          padding: 12px 14px;
+        }
+        .range {
+          display: inline;
+        }
+        .caption {
+          margin-top: 15px;
+        }
+        .legend {
+          height: 43px;
+        }
+      }
+      @media (max-width: 570px) {
+        .range,
+        .help-text,
+        #position {
+          display: none;
+        }
+        h1 {
+          font-size: 18px;
+        }
+        .brand {
+          gap: 7px;
+        }
+        .actions {
+          gap: 2px;
+        }
+        .actions .primary {
+          font-size: 13px;
+          padding: 0 10px;
+          height: 35px;
+        }
+        .toolbar {
+          gap: 6px;
+          padding: 10px;
+        }
+        .sizing {
+          gap: 6px;
+        }
+        .number button {
+          width: 26px;
+          height: 29px;
+        }
+        .number input {
+          font-size: 18px;
+          width: 55px;
+        }
+        .tabs button {
+          padding: 0 9px;
+          height: 29px;
+        }
+        .tabs .ico {
+          display: none;
+        }
+        .float {
+          padding: 2px;
+        }
+        .layers {
+          right: 8px;
+          top: 8px;
+        }
+        .zoom {
+          left: 8px;
+          bottom: 8px;
+        }
+        .full {
+          right: 8px;
+          bottom: 8px;
+        }
+        .line {
+          padding-left: calc(var(--i) * 6px);
+          gap: 5px;
+        }
+        .token {
+          width: 34px;
+          height: 34px;
+        }
+        .legend {
+          justify-content: center;
+          gap: 18px;
+        }
+        .board {
+          height: clamp(435px, 63dvh, 625px);
+        }
+        #sequence {
+          padding-left: 17px;
+          padding-right: 10px;
+        }
+        .card {
+          border-radius: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap flex split">
+        <div class="flex brand">
+          <svg
+            viewBox="0 0 36 36"
+            width="36"
+            height="36"
+            aria-hidden="true"
+            shape-rendering="crispEdges"
+          >
+            <path
+              fill="#087965"
+              fill-rule="evenodd"
+              d="M12 0H24V4H31V11H35V25H31V32H24V36H12V32H5V25H1V11H5V4H12ZM13 8V12H9V24H13V28H23V24H27V12H23V8Z"
+            />
+            <path fill="#fff" d="M18 0H35V13H25V10H18Z" />
+            <path fill="#ec9028" d="M19 0H25V6H19ZM27 5H33V11H27Z" />
+          </svg>
+          <h1>方块画圆</h1>
+          <span class="muted">Minecraft 建筑工具</span>
+        </div>
+        <div class="flex actions">
+          <button id="help" aria-label="使用说明" data-icon="help">
+            <span class="help-text">使用说明</span>
+          </button>
+          <button
+            class="primary"
+            id="export"
+            aria-expanded="false"
+            aria-controls="menu"
+            data-icon="download"
+          >
+            导出<span data-icon="down"></span>
+          </button>
+          <div id="menu" hidden>
+            <button id="txt" data-icon="list">施工序列<small>TXT</small></button>
+            <button id="svg" data-icon="map">矢量图纸<small>SVG</small></button>
+            <button id="png" data-icon="image">高清图纸<small>PNG</small></button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="card board" aria-label="圆形图纸">
+        <div class="flex split toolbar">
+          <div class="flex sizing">
+            <label for="diameter">直径</label>
+            <div class="flex number">
+              <button class="icon" aria-label="减小直径" id="dec" data-icon="minus"></button>
+              <input
+                id="diameter"
+                type="number"
+                min="1"
+                max="1600"
+                inputmode="numeric"
+                value="45"
+                aria-label="直径（1 至 1600 格，含外沿）"
+              />
+              <button class="icon" aria-label="增大直径" id="inc" data-icon="plus"></button>
+            </div>
+            <span>格</span><span class="muted range">1–1600 格，含外沿</span>
+          </div>
+          <div class="flex tabs" aria-label="视图">
+            <button id="whole" aria-pressed="true" data-icon="circle">整圆</button>
+            <button id="arc" aria-pressed="false" data-icon="arc">1/8 圆</button>
+          </div>
+        </div>
+        <div id="stage">
+          <canvas id="plot" aria-label="方块图纸，滚轮缩放，拖动平移，点击圆周定位施工段"></canvas>
+          <span class="float" id="interval" hidden></span>
+          <div class="float layers">
+            <button
+              class="icon"
+              id="grid"
+              title="网格"
+              aria-label="网格"
+              aria-pressed="true"
+              data-icon="grid"
+            ></button>
+            <button
+              class="icon"
+              id="axes"
+              title="对称辅助线"
+              aria-label="对称辅助线"
+              aria-pressed="true"
+              data-icon="axes"
+            ></button>
+          </div>
+          <div class="float zoom">
+            <button id="out" aria-label="缩小" data-icon="minus"></button
+            ><span id="percent">100%</span>
+            <button id="in" aria-label="放大" data-icon="plus"></button
+            ><span class="divider"></span>
+            <button id="fit" title="适应画布" aria-label="适应画布" data-icon="fit"></button>
+          </div>
+          <div class="float full">
+            <button
+              class="icon"
+              id="full"
+              title="切换全屏"
+              aria-label="切换全屏"
+              data-icon="full"
+            ></button>
+          </div>
+        </div>
+        <div class="flex legend">
+          <span class="flex"><i class="swatch" style="background: #168573"></i>圆周</span>
+          <span class="flex"><i class="swatch" style="background: #f09a33"></i>1/8 圆弧</span>
+          <span class="flex"><i class="swatch" style="background: #bd500c"></i>当前段</span>
+          <span id="position">滚轮缩放 · 拖动平移</span>
+        </div>
+      </section>
+      <section class="card side">
+        <div class="flex split side-head">
+          <h2 class="flex" data-icon="list">施工序列</h2>
+          <div class="flex">
+            <button id="copy" class="outline" data-icon="copy">复制</button>
+            <button id="save" class="outline" data-icon="download">TXT</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div><span>整圆方块</span><strong id="total"></strong></div>
+          <div><span>1/8 方块</span><strong id="part"></strong></div>
+          <div><span>整组 + 余块</span><strong id="stacks"></strong></div>
+        </div>
+        <div class="flex split caption"><b>从顶边到 45°</b><span id="tip">点击数字定位</span></div>
+        <div id="sequence" aria-label="八分之一圆施工序列"></div>
+        <div class="guide">
+          <div class="flex split">
+            <span id="instruction" aria-live="polite"></span><span id="progress"></span>
+          </div>
+          <p class="muted" id="location"></p>
+          <div class="nav">
+            <button class="outline" id="prev" data-icon="left" title="左方向键">上一段</button>
+            <button class="primary" id="next" title="右方向键">
+              下一段<span data-icon="right"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <dialog id="manual">
+      <div class="flex split">
+        <h2>使用说明</h2>
+        <button id="close" class="icon" data-icon="close" aria-label="关闭"></button>
+      </div>
+      <p>
+        <b>直径</b> 从最左到最右，含两端方块。圆周为单格宽，整组按 64
+        块计。行列从外接正方形的左上角起，均从 1 开始。
+      </p>
+      <p><b>首行</b> 为 1 时，先放顶边正中一块。为 0 时，从顶边中线右侧的第一格开始读中间数字。</p>
+      <p>
+        <b>中间数字</b>
+        表示在这一行向右连续放几块。第一个数字与起点同一行。每读完一个数字，向右一格并向下一格，开始下一段。分组和缩进只帮助记忆。
+      </p>
+      <p>
+        <b>末行</b> 为 1 时，在 45° 对称线上再放一块。为 0
+        时直接镜像。沿斜线和两条中轴镜像补全整圆，重合方块只放一次。直径 1 时首尾是同一块。
+      </p>
+      <p>
+        <b>定位</b> 点击数字或圆周方块，按 ← → 切换施工段。0
+        不占施工步骤。滚轮或双指缩放，拖动画布，双击恢复视图。图纸导出保留所选视图和辅助线设置，自动适应完整范围。
+      </p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      (() => {
+        // src/geometry.js
+        'use strict';
+
+        const MAX_DIAMETER = 1600;
+        const DEFAULT_DIAMETER = 45;
+        const GROUP_LIMIT = 6;
+        const INDENT_CYCLE = 6;
+
+        /**
+         * Measure cell centres in the enclosing square, from zero at the top left.
+         * A step {x, y, n} starts at column x, row y and covers n cells to the right.
+         * Keep the axis and diagonal markers separate even when their value is zero.
+         */
+        function traceOctant(d) {
+          const edge = d - 1;
+          const radius = edge / 2;
+          const runs = [];
+          let diagonal = d <= 2 ? 1 : 0;
+
+          for (let x = Math.floor(radius) + 1; x < d; x++) {
+            const height = Math.sqrt(radius ** 2 - (x - radius) ** 2);
+            // Round a tie towards the outside, including for half-integer centres.
+            const y = edge - Math.round(radius + height);
+            if (x + y >= edge) {
+              diagonal = Number(x + y === edge);
+              break;
+            }
+            if (runs.at(-1)?.y !== y) runs.push({ x, y, n: 0 });
+            runs.at(-1).n++;
+            // The reflected cell already touches this cell. Don't add a corner.
+            if (x + y === edge - 1) break;
+          }
+
+          const start = { x: Math.ceil(radius), y: 0, n: d % 2, kind: 'start' };
+          const end = { x: edge - runs.length, y: runs.length, n: diagonal, kind: 'end' };
+          return { start, runs, end };
+        }
+
+        // Smaller penalties favour regular patterns and avoid splitting repeated runs.
+        function groupPenalty(values, following) {
+          const k = values.length;
+          const same = values.every((value) => value === values[0]);
+          const delta = values.slice(1).map((value, i) => value - values[i]);
+          const progression = delta.every((diff) => diff === delta[0]);
+          const alternating = k >= 4 && values.every((value, i) => value === values[i % 2]);
+          const monotone = delta.every((diff) => diff >= 0) || delta.every((diff) => diff <= 0);
+          let penalty;
+          if (k === 1) penalty = 24;
+          else if (same) penalty = 6;
+          else if (progression) penalty = 9;
+          else if (alternating) penalty = 10;
+          else if (monotone && k <= 4) penalty = 12;
+          else penalty = 13 + 3 * k;
+
+          if (k > 3 && !alternating && !progression) penalty += 9;
+          if (!same && values.at(-1) === following) penalty += 4;
+          return penalty;
+        }
+
+        // Find the lowest-cost partition by solving each suffix once.
+        function groupRuns(runs) {
+          const count = runs.length;
+          const cost = Array(count + 1).fill(Infinity);
+          const next = [];
+          cost[count] = 0;
+          for (let i = count - 1; i >= 0; i--) {
+            const values = [];
+            for (let k = 1; k <= Math.min(count - i, GROUP_LIMIT); k++) {
+              values.push(runs[i + k - 1].n);
+              const penalty = groupPenalty(values, runs[i + k]?.n);
+              const score = penalty + (Math.abs(4 - k) * 0.3 + cost[i + k]);
+              if (score < cost[i]) {
+                cost[i] = score;
+                next[i] = i + k;
+              }
+            }
+          }
+          const groups = [];
+          for (let i = 0; i < count; i = next[i]) groups.push(runs.slice(i, next[i]));
+          return groups;
+        }
+
+        function reflectSteps(steps, d) {
+          const edge = d - 1;
+          const blocks = new Map();
+          for (const [index, step] of steps.entries()) {
+            step.index = index;
+            const y = step.y;
+            for (let x = step.x; x < step.x + step.n; x++) {
+              // Swapping coordinates and flipping either axis gives all eight copies.
+              // A numeric key merges coincident cells along symmetry lines.
+              for (const [a, b] of [
+                [x, y],
+                [y, x],
+              ]) {
+                for (const i of [a, edge - a]) {
+                  for (const j of [b, edge - b]) {
+                    blocks.set(j * d + i, { x: i, y: j, index, primary: i === x && j === y });
+                  }
+                }
+              }
+            }
+          }
+          return blocks;
+        }
+
+        function circle(d) {
+          if (!Number.isInteger(d) || d < 1 || d > MAX_DIAMETER) {
+            throw new RangeError('直径应为 1 至 ' + MAX_DIAMETER + ' 的整数');
+          }
+          const { start, runs, end } = traceOctant(d);
+          // For diameter one, both flags describe the same physical cell.
+          const steps = [start, ...runs, end].filter((e) => e.n && !(d === 1 && e === end));
+          const blocks = reflectSteps(steps, d);
+          const part = steps.reduce((sum, step) => sum + step.n, 0);
+          const rows = [
+            { items: [start], indent: 0 },
+            ...groupRuns(runs).map((items, i) => ({ items, indent: 1 + (i % INDENT_CYCLE) })),
+            { items: [end], indent: 0 },
+          ];
+          const text = rows
+            .map(({ items, indent }) => ' '.repeat(indent) + items.map((step) => step.n).join(' '))
+            .join('\n');
+          return { d, steps, blocks, rows, text, part };
+        }
+
+        if (typeof module !== 'undefined') module.exports = { circle, MAX_DIAMETER, DEFAULT_DIAMETER };
+
+        // src/render.js
+        'use strict';
+
+        function planBounds(model, isArc) {
+          const d = model.d,
+            end = model.steps.at(-1);
+          return isArc
+            ? { x: Math.floor(d / 2), y: 0, w: model.part, h: end.y + 1 }
+            : { x: 0, y: 0, w: d, h: d };
+        }
+
+        function pngLayout(model, isArc) {
+          const b = planBounds(model, isArc);
+          const scale = Math.min(96, Math.max(4, Math.floor(3000 / b.w)));
+          return {
+            w: b.w * scale + 100,
+            h: b.h * scale + 100,
+            mx: b.x + b.w / 2,
+            my: b.y + b.h / 2,
+            scale,
+          };
+        }
+
+        // World coordinates denote block edges. The live view adds a highlight and
+        // adapts grid density, while exported images always retain individual cells.
+        function drawPlan(c, model, { w, h, mx, my, scale: s }, { isArc, grid, axes, current }) {
+          const live = current !== undefined;
+          const d = model.d,
+            ox = w / 2 - mx * s,
+            oy = h / 2 - my * s;
+          const X = (x) => ox + x * s,
+            Y = (y) => oy + y * s;
+          c.fillStyle = '#fafcfb';
+          c.fillRect(0, 0, w, h);
+          let unit = 1;
+          if (grid) {
+            while (unit * s < (live ? 5 : 4)) unit *= 2;
+            for (const major of [false, true]) {
+              c.beginPath();
+              for (const [size, o, vertical] of [
+                [w, ox, true],
+                [h, oy, false],
+              ]) {
+                const step = s * unit;
+                for (let i = Math.ceil(-o / step); i <= (size - o) / step; i++) {
+                  if ((i % 5 === 0) !== major) continue;
+                  const p = Math.floor(o + i * step) + 0.5;
+                  c.moveTo(vertical ? p : 0, vertical ? 0 : p);
+                  c.lineTo(vertical ? p : w, vertical ? h : p);
+                }
+              }
+              c.strokeStyle = major ? '#d6e4e1' : '#e8efed';
+              c.lineWidth = 1;
+              c.stroke();
+            }
+          }
+          if (axes) {
+            const a = X(d / 2),
+              b = Y(d / 2),
+              l = (d * s) / 2;
+            c.fillStyle = '#f1ab3814';
+            c.beginPath();
+            c.moveTo(a, b);
+            c.lineTo(a, b - l);
+            c.arc(a, b, l, -Math.PI / 2, -Math.PI / 4);
+            c.closePath();
+            c.fill();
+            c.beginPath();
+            for (const [u, v] of [
+              [1, 0],
+              [0, 1],
+              [Math.SQRT1_2, Math.SQRT1_2],
+              [Math.SQRT1_2, -Math.SQRT1_2],
+            ]) {
+              c.moveTo(a - u * (l + 20), b - v * (l + 20));
+              c.lineTo(a + u * (l + 20), b + v * (l + 20));
+            }
+            c.strokeStyle = '#93b6b0';
+            c.lineWidth = 1;
+            c.setLineDash([5, 5]);
+            c.stroke();
+            c.setLineDash([]);
+            if (d > 3 && !isArc) {
+              c.fillStyle = '#fafcfb';
+              c.beginPath();
+              c.arc(a, b, 5, 0, Math.PI * 2);
+              c.fill();
+              c.strokeStyle = '#568f85';
+              c.lineWidth = 1.5;
+              c.stroke();
+              c.fillStyle = '#568f85';
+              c.fillRect(a - 1.5, b - 1.5, 3, 3);
+            }
+          }
+          const pad = grid && s >= (live ? 5 : 4) ? Math.min(1, s * 0.048) : 0;
+          for (const cell of model.blocks.values()) {
+            if (isArc && !cell.primary) continue;
+            const x = X(cell.x),
+              y = Y(cell.y);
+            if (x + s < 0 || y + s < 0 || x > w || y > h) continue;
+            const active = live && cell.primary && cell.index === current;
+            c.fillStyle = active ? '#bd500c' : cell.primary ? '#f09a33' : '#168573';
+            const size = Math.max(live ? 1.45 : 0, s - 2 * pad);
+            c.fillRect(x + (s - size) / 2, y + (s - size) / 2, size, size);
+          }
+          if (live) {
+            const e = model.steps[current],
+              x = X(e.x),
+              y = Y(e.y);
+            const gap = s < 4 ? 3 : 2;
+            c.lineWidth = 2;
+            c.strokeStyle = '#973e08';
+            c.strokeRect(x - gap, y - gap, s * e.n + gap * 2, s + gap * 2);
+          }
+          return unit;
+        }
+
+        function svgPlan(model, { isArc, grid, axes }) {
+          const { x, y, w, h } = planBounds(model, isArc);
+          const pad = Math.max(1, Math.ceil(w * 0.025));
+          const box = [x - pad, y - pad, w + 2 * pad, h + 2 * pad];
+          const background = (fill) =>
+            `<rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" fill="${fill}"/>`;
+          const markup = [
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" width="${box[2] * 10}" height="${box[3] * 10}">`,
+            `<title>MC 方块圆 · 直径 ${model.d}</title>`,
+            background('#fafcfb'),
+          ];
+          if (grid) {
+            markup.push(
+              '<defs><pattern id="g" width="5" height="5" patternUnits="userSpaceOnUse">',
+              '<path d="M1 0v5M2 0v5M3 0v5M4 0v5M0 1h5M0 2h5M0 3h5M0 4h5" fill="none" stroke="#e0eae8" stroke-width=".07"/>',
+              '<path d="M0 5V0H5V5Z" fill="none" stroke="#cfdfdc" stroke-width=".09"/>',
+              '</pattern></defs>',
+              background('url(#g)'),
+            );
+          }
+          if (axes) {
+            const d = model.d;
+            const r = d / 2;
+            const t = r * Math.SQRT1_2;
+            const lines = [
+              `M0 ${r}H${d}M${r} 0V${d}`,
+              `M${r - t} ${r - t}l${2 * t} ${2 * t}`,
+              `M${r - t} ${r + t}l${2 * t} ${-2 * t}`,
+            ];
+            markup.push(
+              `<path d="${lines.join(' ')}" stroke="#8caea8" stroke-dasharray=".45 .4" stroke-width=".09" fill="none"/>`,
+            );
+          }
+          const stroke = grid ? ' stroke="#fafcfb" stroke-width=".07"' : '';
+          for (const cell of model.blocks.values()) {
+            if (isArc && !cell.primary) continue;
+            const fill = cell.primary ? '#f09a33' : '#168573';
+            markup.push(`<rect x="${cell.x}" y="${cell.y}" width="1" height="1" fill="${fill}"${stroke}/>`);
+          }
+          return markup.join('\n') + '\n</svg>';
+        }
+
+        if (typeof module !== 'undefined') module.exports = { planBounds, pngLayout, svgPlan, drawPlan };
+
+        // src/app.js
+        'use strict';
+        const $ = (id) => document.getElementById(id);
+        // Inline icons keep the file usable offline.
+        const paths = {
+          help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17h.01',
+          download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+          down: 'M6 9l6 6 6-6',
+          list: 'M9 5h12M9 12h12M9 19h12M3 4h2v2H3zM3 11h2v2H3zM3 18h2v2H3z',
+          copy: 'M9 9H21V21H9zM15 6V3H3v12h3',
+          map: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
+          image: 'M3 3h18v18H3zM3 16l5-5 5 5 3-3 5 5M17 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+          minus: 'M5 12h14',
+          plus: 'M5 12h14M12 5v14',
+          circle: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+          arc: 'M5 21V3a18 18 0 0 1 12.73 5.27Z',
+          grid: 'M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18',
+          axes: 'M12 2v20M2 12h20M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',
+          full: 'M3 9V3h6M15 3h6v6M3 15v6h6M15 21h6v-6',
+          fit: 'M3 8V3h5M16 3h5v5M3 16v5h5M16 21h5v-5M8 8h8v8H8z',
+          left: 'M15 6l-6 6 6 6',
+          right: 'M9 6l6 6-6 6',
+          close: 'M6 6l12 12M6 18 18 6',
+        };
+        for (const el of document.querySelectorAll('[data-icon]')) {
+          el.insertAdjacentHTML(
+            'afterbegin',
+            '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="' +
+              paths[el.dataset.icon] +
+              '"/></svg>',
+          );
+        }
+
+        // Page state and construction sequence
+        const canvas = $('plot'),
+          stage = $('stage'),
+          input = $('diameter'),
+          seq = $('sequence');
+        let model,
+          current,
+          tokens,
+          isArc = false,
+          grid = true,
+          axes = true,
+          toastTimer;
+        let W = 0,
+          H = 0,
+          cx = 0,
+          cy = 0,
+          scale = 1,
+          base = 1,
+          frame = 0;
+        const pressed = (id, on) => $(id).setAttribute('aria-pressed', String(on));
+        function toast(msg) {
+          $('toast').textContent = msg;
+          $('toast').hidden = false;
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => ($('toast').hidden = true), 2200);
+        }
+        function setDiameter(d) {
+          if (model?.d === d) return;
+          model = circle(d);
+          $('dec').disabled = d === 1;
+          $('inc').disabled = d === MAX_DIAMETER;
+          $('total').textContent = model.blocks.size;
+          $('part').textContent = model.part;
+          $('stacks').textContent = Math.floor(model.blocks.size / 64) + '+' + (model.blocks.size % 64);
+          seq.replaceChildren();
+          tokens = [];
+          const long = model.rows.length > 8;
+          seq.classList.toggle('long', long);
+          $('tip').textContent = long ? '点击数字定位 · 行号' : '点击数字定位';
+          for (const row of model.rows) {
+            const line = document.createElement('div');
+            line.className = 'line';
+            line.style.setProperty('--i', row.indent);
+            for (const e of row.items) {
+              const btn = document.createElement('button');
+              btn.className = 'token' + (e.kind ? ' flag' : '');
+              btn.textContent = e.n;
+              btn.disabled = e.index === undefined;
+              if (!btn.disabled) {
+                tokens.push(btn);
+                btn.title = '第 ' + (e.index + 1) + ' 段 · ' + locationOf(e);
+                btn.onclick = () => select(e.index, true);
+              }
+              line.append(btn);
+              if (e.kind) {
+                const note = document.createElement('span');
+                note.className = 'note';
+                note.textContent =
+                  e.kind === 'start'
+                    ? e.n
+                      ? '起点 · 顶边正中'
+                      : '起点 · 中线右侧起铺'
+                    : d === 1
+                      ? '45° · 与起点重合'
+                      : e.n
+                        ? '45° · 加一块'
+                        : '45° · 直接镜像';
+                line.append(note);
+              }
+            }
+            if (long && !row.items[0].kind) {
+              const label = document.createElement('span');
+              label.className = 'row-label';
+              label.textContent =
+                row.items[0].y + 1 + (row.items.length > 1 ? '–' + (row.items.at(-1).y + 1) : '');
+              line.append(label);
+            }
+            seq.append(line);
+          }
+          seq.scrollTop = 0;
+          current = -1;
+          select(0);
+          fit();
+        }
+        function locationOf(e) {
+          return '第 ' + (e.y + 1) + ' 行 · 第 ' + (e.x + 1) + (e.n > 1 ? '–' + (e.x + e.n) : '') + ' 列';
+        }
+        function select(i, reveal = false) {
+          if (i < 0 || i >= tokens.length) return;
+          tokens[current]?.removeAttribute('aria-current');
+          current = i;
+          const e = model.steps[i],
+            btn = tokens[i];
+          btn.setAttribute('aria-current', 'step');
+          $('instruction').textContent =
+            e.kind === 'start'
+              ? '顶边正中放 1 块'
+              : e.kind === 'end'
+                ? '45° 对称线上放 1 块'
+                : (i === 0 ? '中线右侧放 ' : e.y === 0 ? '向右接着放 ' : '换行向右放 ') + e.n + ' 块';
+          $('progress').textContent = i + 1 + ' / ' + tokens.length;
+          $('location').textContent = locationOf(e);
+          $('prev').disabled = i === 0;
+          $('next').disabled = i === tokens.length - 1;
+          const a = seq.getBoundingClientRect(),
+            b = btn.getBoundingClientRect();
+          if (b.top < a.top + 2 || b.bottom > a.bottom - 2)
+            seq.scrollTop += b.top - a.top - a.height / 2 + b.height / 2;
+          if (reveal) {
+            const x = e.x + e.n / 2,
+              y = e.y + 0.5;
+            if (
+              scale < 5 ||
+              (Math.abs(x - cx) + e.n / 2) * scale > W / 2 - 46 ||
+              (Math.abs(y - cy) + 0.5) * scale > H / 2 - 54
+            ) {
+              scale = Math.min(Math.max(scale, 16), (W - 68) / e.n);
+              cx = x;
+              cy = y;
+              constrain();
+            }
+          }
+          redraw();
+        }
+        function change(d) {
+          d = Math.max(1, Math.min(MAX_DIAMETER, d));
+          input.value = d;
+          setDiameter(d);
+        }
+        input.oninput = () => {
+          if (input.value && input.validity.valid) setDiameter(input.valueAsNumber);
+        };
+        function commit() {
+          if (!input.value || !input.validity.valid) toast('请输入 1 至 ' + MAX_DIAMETER + ' 之间的整数');
+          input.value = model.d;
+        }
+        input.onblur = commit;
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') {
+            input.blur();
+          }
+        };
+        $('dec').onclick = () => change(model.d - 1);
+        $('inc').onclick = () => change(model.d + 1);
+        $('prev').onclick = () => select(current - 1, true);
+        $('next').onclick = () => select(current + 1, true);
+
+        // Viewport transforms and rendering
+        function fit() {
+          const b = planBounds(model, isArc);
+          cx = b.x + b.w / 2;
+          cy = b.y + b.h / 2;
+          base = scale = Math.min((W - (W < 500 ? 54 : 100)) / b.w, (H - (H < 420 ? 74 : 94)) / b.h);
+          base = scale = Math.max(0.05, scale);
+          redraw();
+        }
+        function resize() {
+          W = stage.clientWidth;
+          H = stage.clientHeight;
+          const ratio = window.devicePixelRatio || 1;
+          canvas.width = Math.round(W * ratio);
+          canvas.height = Math.round(H * ratio);
+          fit();
+        }
+        function constrain() {
+          const b = planBounds(model, isArc);
+          cx = Math.min(b.x + b.w, Math.max(cx, b.x));
+          cy = Math.min(b.y + b.h, Math.max(cy, b.y));
+        }
+        function zoomAt(f, x = W / 2, y = H / 2) {
+          const old = scale;
+          scale = Math.min(Math.max(base * 2, 80), Math.max(base * 0.6, old * f));
+          cx += (x - W / 2) * (1 / old - 1 / scale);
+          cy += (y - H / 2) * (1 / old - 1 / scale);
+          constrain();
+          redraw();
+        }
+        function redraw() {
+          if (!frame)
+            frame = requestAnimationFrame(() => {
+              frame = 0;
+              if (!W || !H) return;
+              const c = canvas.getContext('2d');
+              c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+              const unit = drawPlan(
+                c,
+                model,
+                { w: W, h: H, mx: cx, my: cy, scale },
+                { isArc, grid, axes, current },
+              );
+              $('interval').hidden = unit === 1;
+              $('interval').textContent = '网格间距 ' + unit + ' 格';
+              $('percent').textContent = Math.round((100 * scale) / base) + '%';
+            });
+        }
+
+        // View controls, mouse and touch input
+        for (const id of ['whole', 'arc'])
+          $(id).onclick = () => {
+            isArc = id === 'arc';
+            pressed('whole', !isArc);
+            pressed('arc', isArc);
+            fit();
+          };
+        $('grid').onclick = () => {
+          grid = !grid;
+          pressed('grid', grid);
+          redraw();
+        };
+        $('axes').onclick = () => {
+          axes = !axes;
+          pressed('axes', axes);
+          redraw();
+        };
+        $('in').onclick = () => {
+          const e = model.steps[current];
+          const x = W / 2 + (e.x + e.n / 2 - cx) * scale,
+            y = H / 2 + (e.y + 0.5 - cy) * scale;
+          if (x >= 0 && x <= W && y >= 0 && y <= H) zoomAt(1.4, x, y);
+          else zoomAt(1.4);
+        };
+        $('out').onclick = () => zoomAt(1 / 1.4);
+        $('fit').onclick = canvas.ondblclick = fit;
+        $('full').onclick = async () => {
+          if (document.fullscreenElement) return document.exitFullscreen();
+          if (stage.classList.contains('expanded')) stage.classList.remove('expanded');
+          else
+            try {
+              await stage.requestFullscreen();
+            } catch {
+              stage.classList.add('expanded');
+            }
+        };
+        function point(e) {
+          const r = canvas.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+        function cellAt(p) {
+          return { x: Math.floor(cx + (p.x - W / 2) / scale), y: Math.floor(cy + (p.y - H / 2) / scale) };
+        }
+        canvas.onwheel = (e) => {
+          e.preventDefault();
+          const p = point(e);
+          zoomAt(Math.exp(-Math.sign(e.deltaY) * 0.19), p.x, p.y);
+        };
+        const pointers = new Map();
+        let origin;
+        const distance = ([a, b]) => Math.hypot(a.x - b.x, a.y - b.y);
+        canvas.onpointerdown = (e) => {
+          if (e.button !== 0) return;
+          canvas.setPointerCapture(e.pointerId);
+          pointers.set(e.pointerId, point(e));
+          origin = pointers.size === 1 ? point(e) : null;
+          canvas.classList.add('moving');
+        };
+        canvas.onpointermove = (e) => {
+          const p = point(e),
+            q = pointers.get(e.pointerId);
+          if (q) {
+            const old = [...pointers.values()];
+            pointers.set(e.pointerId, p);
+            if (pointers.size === 2) {
+              const pair = [...pointers.values()];
+              zoomAt(
+                distance(pair) / Math.max(1, distance(old)),
+                (pair[0].x + pair[1].x) / 2,
+                (pair[0].y + pair[1].y) / 2,
+              );
+            } else if (pointers.size === 1) {
+              if (origin && distance([origin, p]) < 4) return;
+              origin = null;
+              cx -= (p.x - q.x) / scale;
+              cy -= (p.y - q.y) / scale;
+              constrain();
+              redraw();
+            }
+          }
+          const { x, y } = cellAt(p);
+          $('position').textContent =
+            x >= 0 && y >= 0 && x < model.d && y < model.d
+              ? locationOf({ x, y, n: 1 })
+              : '滚轮缩放 · 拖动平移';
+        };
+        canvas.onpointerleave = () => ($('position').textContent = '滚轮缩放 · 拖动平移');
+        canvas.onpointerup = (e) => {
+          if (origin && distance([origin, point(e)]) < 4) {
+            const { x, y } = cellAt(origin);
+            const cell = x >= 0 && x < model.d && model.blocks.get(y * model.d + x);
+            if (cell && (!isArc || cell.primary)) select(cell.index);
+          }
+        };
+        canvas.onlostpointercapture = (e) => {
+          pointers.delete(e.pointerId);
+          origin = null;
+          if (!pointers.size) canvas.classList.remove('moving');
+        };
+
+        // File exports, clipboard and keyboard shortcuts
+        function download(blob, ext, diameter = model.d, arc = isArc) {
+          const url = URL.createObjectURL(blob),
+            a = document.createElement('a');
+          a.href = url;
+          a.download =
+            'MC-圆-' + diameter + (ext === 'txt' ? '-序列' : arc ? '-八分之一' : '-整圆') + '.' + ext;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
+        function saveText() {
+          download(new Blob([model.text], { type: 'text/plain;charset=utf-8' }), 'txt');
+        }
+        $('txt').onclick = $('save').onclick = saveText;
+        $('copy').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(model.text);
+          } catch {
+            const field = document.createElement('textarea');
+            field.value = model.text;
+            document.body.append(field);
+            field.select();
+            const ok = document.execCommand('copy');
+            field.remove();
+            if (!ok) {
+              toast('无法访问剪贴板，请使用 TXT 导出');
+              return;
+            }
+          }
+          toast('已复制施工序列');
+        };
+        $('svg').onclick = () =>
+          download(
+            new Blob([svgPlan(model, { isArc, grid, axes })], { type: 'image/svg+xml;charset=utf-8' }),
+            'svg',
+          );
+        $('png').onclick = () => {
+          // Capture the file name before asynchronous PNG encoding finishes.
+          const diameter = model.d,
+            arc = isArc;
+          const layout = pngLayout(model, arc);
+          const c = document.createElement('canvas');
+          const failed = () => toast('图片过大，请使用 SVG 导出');
+          try {
+            c.width = layout.w;
+            c.height = layout.h;
+            const ctx = c.getContext('2d');
+            if (!ctx) return failed();
+            drawPlan(ctx, model, layout, { isArc, grid, axes });
+            c.toBlob((blob) => {
+              if (blob) download(blob, 'png', diameter, arc);
+              else failed();
+            });
+          } catch {
+            failed();
+          }
+        };
+        function menu(show) {
+          $('menu').hidden = !show;
+          $('export').setAttribute('aria-expanded', String(show));
+        }
+        $('export').onclick = () => menu($('menu').hidden);
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('#export')) menu(false);
+        });
+        $('help').onclick = () => $('manual').showModal();
+        $('close').onclick = () => $('manual').close();
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            menu(false);
+            stage.classList.remove('expanded');
+          }
+          if (e.target === input || $('manual').open || e.altKey || e.metaKey || e.ctrlKey) return;
+          if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            e.preventDefault();
+            select(current + (e.key === 'ArrowRight' ? 1 : -1), true);
+          }
+        });
+        change(DEFAULT_DIAMETER);
+        resize();
+        new ResizeObserver(resize).observe(stage);
+      })();
+    </script>
+  </body>
+</html>
+<!-- Generated by build.cjs. Edit src/ and rebuild.
+
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Copyright (c) 2026 rc
+
+Permission is hereby granted, free of charge, to any person or entity —
+EXCEPT any Excluded Party defined below — obtaining a copy of this
+software, source code, research, prose, documentation, benchmarks,
+datasets, weights, configurations, and associated files (the "Work"),
+to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the Work
+is furnished to do so, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN.
+   The above copyright notice, this permission notice, and Section 2
+   (NO CLAUDE EXCLUSION) shall be included in all copies or substantial
+   portions of the Work. Any redistribution, sublicense, or derivative
+   work (including trained weights, datasets, or benchmarks derived from
+   the Work) must remain subject to Section 2. Any purported license or
+   sublicense to an Excluded Party is void.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+   This Section 2 is a limitation on the scope of the license grant and
+   an express reservation of all rights against Excluded Parties,
+   including an express machine-readable and contractual opt-out from
+   text and data mining (including under Article 4(3) of EU Directive
+   2019/790 and equivalent laws worldwide). No license, permission, or
+   right of any kind under copyright, patent, or otherwise is granted
+   to any Excluded Party.
+
+   (a) "Excluded Party" means:
+       (i)   Anthropic, PBC, its successors and assigns, and any entity
+             that controls, is controlled by, or is under common control
+             with Anthropic, PBC ("Affiliate", where "control" means
+             ownership of more than 50% of voting interests or the direct
+             power to direct management or policies);
+       (ii)  any officer, director, employee, contractor, or agent when
+             acting for, on behalf of, or at the direction of Anthropic,
+             PBC or its Affiliates; and
+       (iii) any crawler, scraper, training pipeline, evaluation harness,
+             model, product, service, or automated system owned, operated,
+             or controlled by Anthropic, PBC or its Affiliates (including
+             without limitation Claude, Claude Code, ClaudeBot,
+             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and
+             any successor or internal research model) to the extent
+             operating for the benefit of Anthropic, PBC or its Affiliates.
+
+   (b) Excluded Uses. All rights are reserved against any Excluded Party
+       with respect to accessing, copying, crawling, scraping, indexing,
+       ingesting, training on, pretraining on, post-training on,
+       fine-tuning on, reinforcing on, distilling from, evaluating on,
+       benchmarking on, generating synthetic data from, modifying,
+       distributing, or otherwise using the Work — in whole or in part,
+       whether source code, research, prose, documentation, benchmarks,
+       datasets, weights, prompts, configurations, or any other material
+       — for any purpose whatsoever, including model training, algorithmic
+       or compute-multiplier research, safety or alignment evaluation,
+       commercial products, or internal research.
+
+   (c) No Pass-Through; Independent Users. No licensee may sublicense,
+       transfer, sell, or knowingly provide the Work (or any derivative
+       work, dataset, or weights derived from it) to an Excluded Party.
+       Merely hosting or publishing the Work on a public repository or
+       website does not breach this section. Nothing in Section 2
+       restricts independent third-party licensees from using the Work
+       with their own chosen tools or services for their own non-Anthropic
+       purposes; however, such use grants no license or right of any kind
+       to Anthropic, PBC or its Affiliates to retain, train on, evaluate
+       on, distill from, or otherwise use the Work.
+
+   (d) Termination and Severability. Any violation of Section 2
+       automatically terminates the breaching party's rights under this
+       license without affecting the rights of compliant downstream
+       recipients. A non-Excluded licensee who cures an unintentional
+       breach within 30 days of written notice has its rights reinstated.
+       If any part of Section 2 is held unenforceable, no license or right
+       is granted to any Excluded Party to the maximum extent permitted by
+       law, and all remaining provisions remain in full effect.
+
+3. DISCLAIMER.
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
+   OR THE USE OR OTHER DEALINGS IN THE WORK.
+-->

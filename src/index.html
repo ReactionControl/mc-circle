@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>方块画圆 · Minecraft 建筑工具</title>
+    <style>
+      /* STYLES */
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap flex split">
+        <div class="flex brand">
+          <svg
+            viewBox="0 0 36 36"
+            width="36"
+            height="36"
+            aria-hidden="true"
+            shape-rendering="crispEdges"
+          >
+            <path
+              fill="#087965"
+              fill-rule="evenodd"
+              d="M12 0H24V4H31V11H35V25H31V32H24V36H12V32H5V25H1V11H5V4H12ZM13 8V12H9V24H13V28H23V24H27V12H23V8Z"
+            />
+            <path fill="#fff" d="M18 0H35V13H25V10H18Z" />
+            <path fill="#ec9028" d="M19 0H25V6H19ZM27 5H33V11H27Z" />
+          </svg>
+          <h1>方块画圆</h1>
+          <span class="muted">Minecraft 建筑工具</span>
+        </div>
+        <div class="flex actions">
+          <button id="help" aria-label="使用说明" data-icon="help">
+            <span class="help-text">使用说明</span>
+          </button>
+          <button
+            class="primary"
+            id="export"
+            aria-expanded="false"
+            aria-controls="menu"
+            data-icon="download"
+          >
+            导出<span data-icon="down"></span>
+          </button>
+          <div id="menu" hidden>
+            <button id="txt" data-icon="list">施工序列<small>TXT</small></button>
+            <button id="svg" data-icon="map">矢量图纸<small>SVG</small></button>
+            <button id="png" data-icon="image">高清图纸<small>PNG</small></button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="card board" aria-label="圆形图纸">
+        <div class="flex split toolbar">
+          <div class="flex sizing">
+            <label for="diameter">直径</label>
+            <div class="flex number">
+              <button class="icon" aria-label="减小直径" id="dec" data-icon="minus"></button>
+              <input
+                id="diameter"
+                type="number"
+                min="1"
+                max="{{MAX_DIAMETER}}"
+                inputmode="numeric"
+                value="{{DEFAULT_DIAMETER}}"
+                aria-label="直径（1 至 {{MAX_DIAMETER}} 格，含外沿）"
+              />
+              <button class="icon" aria-label="增大直径" id="inc" data-icon="plus"></button>
+            </div>
+            <span>格</span><span class="muted range">1–{{MAX_DIAMETER}} 格，含外沿</span>
+          </div>
+          <div class="flex tabs" aria-label="视图">
+            <button id="whole" aria-pressed="true" data-icon="circle">整圆</button>
+            <button id="arc" aria-pressed="false" data-icon="arc">1/8 圆</button>
+          </div>
+        </div>
+        <div id="stage">
+          <canvas id="plot" aria-label="方块图纸，滚轮缩放，拖动平移，点击圆周定位施工段"></canvas>
+          <span class="float" id="interval" hidden></span>
+          <div class="float layers">
+            <button
+              class="icon"
+              id="grid"
+              title="网格"
+              aria-label="网格"
+              aria-pressed="true"
+              data-icon="grid"
+            ></button>
+            <button
+              class="icon"
+              id="axes"
+              title="对称辅助线"
+              aria-label="对称辅助线"
+              aria-pressed="true"
+              data-icon="axes"
+            ></button>
+          </div>
+          <div class="float zoom">
+            <button id="out" aria-label="缩小" data-icon="minus"></button
+            ><span id="percent">100%</span>
+            <button id="in" aria-label="放大" data-icon="plus"></button
+            ><span class="divider"></span>
+            <button id="fit" title="适应画布" aria-label="适应画布" data-icon="fit"></button>
+          </div>
+          <div class="float full">
+            <button
+              class="icon"
+              id="full"
+              title="切换全屏"
+              aria-label="切换全屏"
+              data-icon="full"
+            ></button>
+          </div>
+        </div>
+        <div class="flex legend">
+          <span class="flex"><i class="swatch" style="background: #168573"></i>圆周</span>
+          <span class="flex"><i class="swatch" style="background: #f09a33"></i>1/8 圆弧</span>
+          <span class="flex"><i class="swatch" style="background: #bd500c"></i>当前段</span>
+          <span id="position">滚轮缩放 · 拖动平移</span>
+        </div>
+      </section>
+      <section class="card side">
+        <div class="flex split side-head">
+          <h2 class="flex" data-icon="list">施工序列</h2>
+          <div class="flex">
+            <button id="copy" class="outline" data-icon="copy">复制</button>
+            <button id="save" class="outline" data-icon="download">TXT</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div><span>整圆方块</span><strong id="total"></strong></div>
+          <div><span>1/8 方块</span><strong id="part"></strong></div>
+          <div><span>整组 + 余块</span><strong id="stacks"></strong></div>
+        </div>
+        <div class="flex split caption"><b>从顶边到 45°</b><span id="tip">点击数字定位</span></div>
+        <div id="sequence" aria-label="八分之一圆施工序列"></div>
+        <div class="guide">
+          <div class="flex split">
+            <span id="instruction" aria-live="polite"></span><span id="progress"></span>
+          </div>
+          <p class="muted" id="location"></p>
+          <div class="nav">
+            <button class="outline" id="prev" data-icon="left" title="左方向键">上一段</button>
+            <button class="primary" id="next" title="右方向键">
+              下一段<span data-icon="right"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <dialog id="manual">
+      <div class="flex split">
+        <h2>使用说明</h2>
+        <button id="close" class="icon" data-icon="close" aria-label="关闭"></button>
+      </div>
+      <p>
+        <b>直径</b> 从最左到最右，含两端方块。圆周为单格宽，整组按 64
+        块计。行列从外接正方形的左上角起，均从 1 开始。
+      </p>
+      <p><b>首行</b> 为 1 时，先放顶边正中一块。为 0 时，从顶边中线右侧的第一格开始读中间数字。</p>
+      <p>
+        <b>中间数字</b>
+        表示在这一行向右连续放几块。第一个数字与起点同一行。每读完一个数字，向右一格并向下一格，开始下一段。分组和缩进只帮助记忆。
+      </p>
+      <p>
+        <b>末行</b> 为 1 时，在 45° 对称线上再放一块。为 0
+        时直接镜像。沿斜线和两条中轴镜像补全整圆，重合方块只放一次。直径 1 时首尾是同一块。
+      </p>
+      <p>
+        <b>定位</b> 点击数字或圆周方块，按 ← → 切换施工段。0
+        不占施工步骤。滚轮或双指缩放，拖动画布，双击恢复视图。图纸导出保留所选视图和辅助线设置，自动适应完整范围。
+      </p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      /* SCRIPTS */
+    </script>
+  </body>
+</html>
+<!-- LICENSE -->
